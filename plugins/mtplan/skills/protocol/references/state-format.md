@@ -1,6 +1,6 @@
 # State File Format Specifications
 
-## docs/PLAN.md Format
+## PLAN.md Format
 
 ### Structure
 
@@ -48,7 +48,7 @@ budget: [resource limits if applicable]
 - [ ] Item 2
 ```
 
-## docs/STATE.md Format
+## STATE.md Format
 
 ### Key-Value Header
 

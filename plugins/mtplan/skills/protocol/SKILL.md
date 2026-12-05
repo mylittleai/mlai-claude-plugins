@@ -29,9 +29,15 @@ This protocol eliminates all three by making plan and execution state fully disk
 
 ## The Two-File Program Counter
 
-Two files with distinct roles (see ADR-0001):
+Two files with distinct roles (see ADR-0001), both in the plan directory.
 
-### docs/PLAN.md — The Program
+### The Plan Directory
+
+There is one plan directory per repository: `MTPLAN_DIR` if set, otherwise `docs/` in the repository's main worktree, otherwise `docs/` in the working directory. Sessions in a linked worktree or a subdirectory therefore share the same PLAN.md and STATE.md. Run `mtplan dir` to print it; the session-start injection also shows it as `plan_dir:`. Every path below is relative to it.
+
+In worktree projects, PLAN.md and STATE.md have one home. Work branches don't edit their own copies.
+
+### PLAN.md — The Program
 
 Defines what work exists, its structure, and completion state.
 
@@ -40,7 +46,7 @@ Defines what work exists, its structure, and completion state.
 - Deferred Decisions section for observations to triage at phase boundaries
 - Grows monotonically — phases and checked items are never deleted (ADR-0009)
 
-### docs/STATE.md — The Program Counter
+### STATE.md — The Program Counter
 
 Tracks current execution position using structured key-value format (ADR-0006):
 
@@ -63,8 +69,8 @@ CLAUDE.md is the only artifact unconditionally loaded at session start and after
 
 On every session start and after every context compaction, BEFORE any other work:
 
-1. Read `docs/PLAN.md` — identify current phase and first unchecked item.
-2. Read `docs/STATE.md` — determine what was in progress and any resume context.
+1. Read PLAN.md in the plan directory — identify current phase and first unchecked item.
+2. Read STATE.md in the plan directory — determine what was in progress and any resume context.
 3. Do not proceed until state is verified from disk. Never assume prior context survived.
 
 ## Checkpoint Discipline (ADR-0002)
@@ -79,17 +85,18 @@ Update STATE.md in the same commit as PLAN.md changes to prevent divergence.
 
 ### Silent State Operations
 
-All state file operations go through the `mtplan` binary. This produces one Bash line in the UI instead of visible Read/Edit/Write tool calls.
+STATE.md updates and checkbox changes go through the `mtplan` binary, which writes both files atomically.
 
 **Checkpoint (after completing an item):**
-```
-printf '<updated STATE.md content>' | mtplan write-state <item-numbers>
-```
+1. Write the updated STATE.md content with the Write tool to `<plan dir>/.mtplan-state-draft.md`.
+2. Run `mtplan write-state --from <plan dir>/.mtplan-state-draft.md <item-numbers>`. The draft is removed on success.
 
 **Save (session end):**
 1. Audit PLAN.md checkboxes — identify any completed items still showing `- [ ]`.
-2. Compose full STATE.md content (key-value header + Active Contract + Context for Fresh Agent).
-3. Write via binary: `printf '<content>' | mtplan write-state [item numbers]`
+2. Write full STATE.md content (key-value header + Active Contract + Context for Fresh Agent) to the draft with the Write tool.
+3. Run `mtplan write-state --from <plan dir>/.mtplan-state-draft.md [item numbers]`.
+
+Never pass STATE.md content inline in a shell command (`printf`, `echo`, heredoc): markdown breaks shell quoting and triggers security prompts.
 
 **Do not narrate state operations to the user.** No "Step 2 — Audit", no "PLAN_UPDATES: none", no "stop hook will pass." State management is invisible plumbing. Report only the results of the user's actual task.
 
@@ -112,6 +119,8 @@ Three insertion patterns for modifying plans mid-project:
 
 Critical safety rule: dependency changes must land in PLAN.md before any dependent phase starts executing.
 
+**All plan changes go through `/mtplan:replan`.** This includes entering plan mode mid-project to work out new material: the result is inserted into the existing PLAN.md with `/mtplan:replan`, never written as a fresh PLAN.md. Rewriting PLAN.md wholesale destroys completed items, deferred decisions and phase history, and leaves STATE.md pointing at items that no longer exist. A hook blocks the Write tool on an existing PLAN.md; if you hit that block, use `/mtplan:replan`.
+
 ## When to Use This Protocol
 
 - Multi-phase projects spanning more than one session.
@@ -131,6 +140,7 @@ Critical safety rule: dependency changes must land in PLAN.md before any depende
 - `/mtplan:status` — Show plan and state, fix any checkbox drift between the two files.
 - `/mtplan:replan` — Restructure the plan using safe insertion patterns.
 - `/mtplan:save` — Audit PLAN.md checkboxes and rewrite STATE.md for session end.
+- `/mtplan:doctor` — Diagnose state issues; retire stray plans left in other directories of the repository.
 - `/mtplan:teardown` — Remove mtplan from a project (archives state files).
 - `/mtplan:feedback` — Report feedback about this protocol.
 

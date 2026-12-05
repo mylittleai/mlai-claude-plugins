@@ -1,12 +1,12 @@
 ---
 description: Report feedback about the mtplan protocol
 argument-hint: "[feedback description]"
-allowed-tools: Read, Bash, AskUserQuestion
+allowed-tools: Read, Write, Bash, AskUserQuestion
 ---
 
 # Submit Feedback
 
-Collect feedback and file as a GitHub issue on mlai-mtplan. User reviews before send (ADR-0013).
+Collect feedback and file as a GitHub issue on mylittleai/mlai-claude-plugins. User reviews before send (ADR-0013).
 
 ## Privacy
 
@@ -53,5 +53,5 @@ Tell the user before collecting:
 
 6. Anonymization check: remove project names, paths, usernames, company names, item content, repo URLs, code quotes. Telemetry stats are already anonymous (counts and durations only).
 7. Show draft. Allow approve, edit, or cancel.
-8. Submit: `gh issue create --repo mylittleai/mlai-claude-plugins --title "[mtplan] [Type] [short title]" --body "[body]"`
+8. Submit: `gh issue create --repo mylittleai/mlai-claude-plugins --title "[mtplan] [Type] [short title]" --label feedback --body-file <dir>/.mtplan-feedback-draft.md` (`<dir>` from `mtplan dir`). Write the approved body to that file with the Write tool first, and delete it after submission. Do not pass the body inline: markdown in shell arguments breaks quoting and triggers security prompts.
 9. Show issue URL.

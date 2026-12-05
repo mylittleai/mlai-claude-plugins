@@ -11,7 +11,8 @@ Scaffold PLAN.md, STATE.md, CLAUDE.md bootstrap, and project-level hooks.
 ## Prerequisites
 
 1. Read existing CLAUDE.md (if any) to avoid overwriting.
-2. Check whether `docs/PLAN.md` or `docs/STATE.md` already exist. Warn and ask before overwriting.
+2. Run `mtplan dir` to get the plan directory (called `<dir>` below). In a git repository this is `docs/` in the main worktree, even when the session runs in a linked worktree or a subdirectory; `MTPLAN_DIR` overrides it. If `<dir>` is not under the current directory, tell the user where the files will go.
+3. Check whether `<dir>/PLAN.md` or `<dir>/STATE.md` already exist. Warn and ask before overwriting.
 
 ## Interactive Setup
 
@@ -23,7 +24,7 @@ If the user provided a description or phase name as $ARGUMENTS, use it. Otherwis
 
 ## Files to Create
 
-### docs/PLAN.md
+### <dir>/PLAN.md
 
 Scaffold ALL phases the user named. The first phase gets full items. Later phases get whatever detail the user provided — items if given, otherwise just the phase header with a precondition or scope note.
 
@@ -53,7 +54,7 @@ Not fully scoped. Triage at Phase N-1 boundary.
 (Observations to triage at the next phase transition.)
 ```
 
-### docs/STATE.md
+### <dir>/STATE.md
 
 Structured key-value format (ADR-0006):
 
@@ -84,9 +85,11 @@ Append to existing CLAUDE.md (create if missing, never overwrite):
 
 BEFORE doing any other work:
 
-1. Read `docs/PLAN.md` — identify current phase and first unchecked item.
-2. Read `docs/STATE.md` — resume from where the last session left off.
+1. Read `PLAN.md` in the plan directory — identify current phase and first unchecked item.
+2. Read `STATE.md` in the plan directory — resume from where the last session left off.
 3. **Do not proceed until you have verified state from disk.**
+
+The plan directory is the `plan_dir:` line in the injected mtplan state (or run `mtplan dir`). In a git worktree it is the main worktree's `docs/`, not this checkout's.
 
 ### Checkpoint discipline (CRITICAL)
 
@@ -106,8 +109,8 @@ When all items in a phase are checked:
 
 ### Changing the plan
 
-Use `/mtplan:replan` to add phases, defer items, or restructure.
-Never edit PLAN.md checkboxes or phase structure directly.
+All plan changes go through `/mtplan:replan`: new phases, new material worked out in plan mode, deferrals, restructuring.
+Never write a new PLAN.md over the existing one, and never edit its checkboxes or phase structure by hand. A rewrite loses completed items, deferred decisions and history.
 
 ### Before ending a session
 
@@ -123,7 +126,7 @@ Run `/mtplan:save` to update STATE.md with current phase, status, next action, a
 
 ### Hooks
 
-Hooks are registered globally via the plugin's `hooks/hooks.json` and fire automatically. They guard on `docs/PLAN.md` existence, so they are no-ops in non-initialized projects. No per-project hook wiring is needed.
+Hooks are registered globally via the plugin's `hooks/hooks.json` and fire automatically. They guard on PLAN.md existing in the plan directory, so they are no-ops in non-initialized projects. No per-project hook wiring is needed.
 
 ## Post-Setup
 
@@ -134,4 +137,4 @@ Hooks are registered globally via the plugin's `hooks/hooks.json` and fire autom
 
 - Do not create observation-propagation rules.
 - Do not invent phase items the user did not specify. For later phases where the user gave only a name, use just the phase header with a scope note.
-- Do not assume project structure beyond `docs/`.
+- Do not assume project structure beyond the plan directory.

@@ -27,7 +27,7 @@ claude plugin install mtplan
 /mtplan:init
 ```
 
-Interactive setup that creates `docs/PLAN.md`, `docs/STATE.md`, adds the bootstrap protocol to CLAUDE.md, and configures hooks.
+Interactive setup that creates `PLAN.md` and `STATE.md` in the plan directory (see below) and adds the bootstrap protocol to CLAUDE.md.
 
 ### During Work
 
@@ -81,15 +81,30 @@ Submit anonymized feedback. You review the exact issue before it's sent.
 
 The protocol uses two files:
 
-- **`docs/PLAN.md`** — The program. Defines phases, items, and completion state via checkboxes. Grows monotonically.
-- **`docs/STATE.md`** — The program counter. Tracks current execution position. Fully rewritten at session boundaries.
+- **`PLAN.md`** — The program. Defines phases, items, and completion state via checkboxes. Grows monotonically. Change it only through `/mtplan:replan`.
+- **`STATE.md`** — The program counter. Tracks current execution position. Fully rewritten at session boundaries.
 
 CLAUDE.md contains a mandatory bootstrap protocol that reads both files on every session start and after every context compaction.
 
-Three hooks provide defense in depth:
+### The plan directory
+
+Both files live in one plan directory per repository:
+
+1. `MTPLAN_DIR`, if set (for example in `.claude/settings.local.json` under `env`). A relative path is read from the repository root.
+2. Otherwise `docs/` in the repository's main worktree. Sessions in a linked git worktree or in a subdirectory use the same plan, so it never forks per branch.
+3. Outside git, `docs/` in the current directory.
+
+Run `mtplan dir` to see which directory is in use.
+
+If another `PLAN.md` turns up elsewhere in the repository, for example from a project merged in from another repo, mtplan mentions it at session start, and `/mtplan:doctor` can carry over its open items and archive it.
+
+In worktree projects, keep PLAN.md and STATE.md in one place: work branches shouldn't edit their own copies. If the plan directory's checkout looks stale (detached HEAD, a branch whose upstream is gone or that is already merged, or a side branch while other worktrees exist), the status line says so.
+
+Four hooks provide defense in depth:
 - **Stop** — Blocks session end if STATE.md is stale and work remains.
 - **SessionStart** — Re-injects state on resume/compact/clear events.
-- **UserPromptSubmit** — Displays current phase/status on every prompt.
+- **UserPromptSubmit** — Displays current phase/status when it changes.
+- **PreToolUse** — Blocks overwriting an existing PLAN.md with the Write tool; plan changes go through `/mtplan:replan`.
 
 ## Design Decisions
 
@@ -110,6 +125,7 @@ All protocol decisions are documented as ADRs in `docs/decisions/`:
 | 0011 | Tasks Tool Demotion |
 | 0012 | Deferred Decisions Section |
 | 0013 | Feedback with User Confidentiality |
+| 0014 | Plan Directory Resolution |
 
 ## Requirements
 

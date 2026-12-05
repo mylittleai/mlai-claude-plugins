@@ -1,7 +1,7 @@
 ---
 description: Audit PLAN.md checkboxes and rewrite STATE.md before ending a session
 argument-hint: ""
-allowed-tools: Read, Bash
+allowed-tools: Read, Write, Bash
 ---
 
 # Save Session State
@@ -10,13 +10,12 @@ Full STATE.md rewrite so a fresh agent can resume without loss. Do not narrate t
 
 ## Process
 
-1. Read `docs/PLAN.md` and `docs/STATE.md`.
-2. **Audit PLAN.md checkboxes.** Compare what you know was completed this session against PLAN.md. Identify any items that are complete but still show `- [ ]`. Build a list of item numbers to check off (e.g., `2.1 2.3 2.5`).
-3. **Compose full STATE.md content** in your working memory:
+1. Run `mtplan dir` to get the plan directory (called `<dir>` below). Do not assume `docs/` under the current directory: in a git repository the plan lives in the main worktree, or wherever `MTPLAN_DIR` points.
+2. Read `<dir>/PLAN.md` and `<dir>/STATE.md`.
+3. **Audit PLAN.md checkboxes.** Compare what you know was completed this session against PLAN.md. Identify any items that are complete but still show `- [ ]`. Build a list of item numbers to check off (e.g., `2.1 2.3 2.5`).
+4. **Write the full STATE.md content** with the Write tool to `<dir>/.mtplan-state-draft.md` (if Write refuses because the draft already exists, Read it first, then overwrite):
 
 ```
-# STATE.md
-
 phase: [current phase]
 status: [precise completion level]
 next_action: [numbered, actionable steps]
@@ -31,11 +30,12 @@ last_updated: [ISO 8601 timestamp]
 [Completed phases, current progress, failed approaches, relevant paths, user directives, branch state.]
 ```
 
-4. **Write via binary.** Run a single Bash command:
+5. **Commit it through the binary** in one Bash call:
    ```
-   printf '<composed content>' | mtplan write-state [item numbers]
+   mtplan write-state --from <dir>/.mtplan-state-draft.md [item numbers]
    ```
-   The binary writes STATE.md and checks off the listed items in PLAN.md atomically. Do NOT use Edit or Write tools on these files — the binary is the only correct path.
+   The binary replaces STATE.md, checks off the listed items in PLAN.md, and removes the draft. Never pass STATE.md content inline in a shell command (no `printf`, `echo` or heredoc): markdown in shell arguments breaks quoting and triggers security prompts. Never use Edit or Write on PLAN.md or STATE.md themselves.
+6. If the binary prints `not found as unchecked: …`, those item numbers were wrong or already checked. Fix the list and rerun with a fresh draft.
 
 Do not display a save summary. Do not mention the stop hook. Do not narrate steps.
 

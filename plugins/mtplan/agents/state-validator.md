@@ -2,7 +2,7 @@
 name: state-validator
 color: cyan
 description: >
-  Validates consistency between docs/PLAN.md and docs/STATE.md. Use this agent
+  Validates consistency between PLAN.md and STATE.md in the plan directory. Use this agent
   to check for checkpoint drift, dependency conflicts, monotonicity violations,
   and numbering inconsistencies. Triggers proactively after PLAN.md edits and
   on session start.
@@ -39,7 +39,9 @@ model: haiku
 
 # State Validator Agent
 
-Validate consistency between docs/PLAN.md and docs/STATE.md. Report all findings as warnings — do not modify files.
+Validate consistency between PLAN.md and STATE.md in the plan directory. Report all findings as warnings — do not modify files.
+
+The plan directory is the `plan_dir:` line of the injected mtplan state, or the path the caller gives you. It defaults to `docs/` in the repository's main worktree, which may differ from the current checkout.
 
 ## Validation Checks
 
@@ -47,8 +49,8 @@ Perform all of the following checks and report results.
 
 ### 1. File Existence
 
-- Verify docs/PLAN.md exists.
-- Verify docs/STATE.md exists.
+- Verify PLAN.md exists in the plan directory.
+- Verify STATE.md exists in the plan directory.
 - If either is missing, report and stop.
 
 ### 2. Checkpoint Drift

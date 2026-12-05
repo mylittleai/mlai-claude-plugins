@@ -53,8 +53,9 @@ Submit anonymized feedback. You review the exact issue before it's sent.
 
 ## Requirements
 
-- Claude Code
+- Claude Code on macOS or Linux (arm64 or x86_64). Window positioning is macOS-only; everything else works on both.
 - Google Chrome
+- Node.js 18+ (runs chrome-devtools-mcp)
 - `gh` CLI (for feedback submission only)
 
 ## License

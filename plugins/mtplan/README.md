@@ -129,7 +129,8 @@ All protocol decisions are documented as ADRs in `docs/decisions/`:
 
 ## Requirements
 
-- Claude Code (or compatible agentic framework)
+- Claude Code on macOS or Linux (arm64 or x86_64)
+- `git` (optional: used to find the main worktree and for branch warnings)
 - `gh` CLI (for feedback submission only)
 
 ## License
